@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦴 تحدي التشريح الدقيق - نسخة مصححة</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #27ae60;
+            --danger: #e74c3c;
+            --bg: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            direction: rtl;
+        }
+
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            width: 95%;
+            max-width: 900px;
+            text-align: center;
+        }
+
+        .screen { display: none; }
+        .active { display: block; animation: fadeIn 0.4s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #gameArea {
+            position: relative;
+            display: inline-block;
+            background: white;
+            width: 500px; /* الحجم المثالي للصور المرفقة */
+            height: 750px;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            margin: 10px auto;
+            touch-action: none; /* لمنع التمرير أثناء السحب على الموبايل */
+        }
+
+        #bodyImg {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none; /* لكي لا تعيق الصورة عملية الإسقاط */
+        }
+
+        .drop-zone {
+            position: absolute;
+            width: 95px; 
+            height: 28px;
+            border: 2px dashed #bdc3c7;
+            background: rgba(255,255,255,0.8);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            z-index: 100;
+            transform: translate(-50%, -50%);
+            direction: ltr;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        /* منع النصوص داخل المربعات من اعتراض عملية الإسقاط */
+        .drop-zone * { pointer-events: none; }
+        
+        .drop-zone.hover { border-color: var(--accent); background: #d6eaf8; transform: translate(-50%, -50%) scale(1.1); }
+
+        #wordsBank {
+            background: #fdfdfd;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #eee;
+            margin-top: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            direction: ltr;
+        }
+
+        .word-item {
+            padding: 8px 16px;
+            background: white;
+            border: 1px solid #d1d8e0;
+            border-radius: 20px;
+            cursor: grab;
+            font-size: 13px;
+            font-weight: 600;
+            user-select: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .word-item:active { cursor: grabbing; }
+
+        .correct { background: var(--success) !important; color: white; border-color: transparent !important; }
+        .wrong { background: var(--danger) !important; color: white; border-color: transparent !important; }
+
+        button.main-btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.1em;
+            margin: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="startScreen" class="screen active">
+        <h1>🦴 تحدي المصطلحات التشريحية</h1>
+        <button class="main-btn" onclick="showScreen('selectScreen')">ابدأ الآن</button>
+    </div>
+
+    <div id="selectScreen" class="screen">
+        <h2>اختر الوضع</h2>
+        <button class="main-btn" style="background:#e67e22" onclick="startGame('front')">Anterior (الأمامي)</button>
+        <button class="main-btn" style="background:#9b59b6" onclick="startGame('back')">Posterior (الخلفي)</button>
+    </div>
+
+    <div id="gameScreen" class="screen">
+        <div id="gameArea">
+            <img id="bodyImg" src="" alt="Body">
+            <div id="zonesContainer"></div>
+        </div>
+        <div id="wordsBank"></div>
+        <button id="finishBtn" class="main-btn" style="background: var(--success); width: 200px;" onclick="finishGame()">مراجعة الإجابات</button>
+        <div id="resultPanel" style="display:none; margin-top:10px;">
+            <h3 id="resultText"></h3>
+            <button class="main-btn" onclick="location.reload()">إعادة 🔄</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const data = {
+        front: {
+            img: "body_front.jpg", 
+            parts: [
+                { label: "Orbital", top: "18.5%", left: "82%" },
+                { label: "Buccal", top: "22.5%", left: "82%" },
+                { label: "Sternal", top: "28.5%", left: "82%" },
+                { label: "Axillary", top: "33.5%", left: "82%" },
+                { label: "Pelvic", top: "52.5%", left: "84%" },
+                { label: "Coxal", top: "62.5%", left: "84%" },
+                { label: "Inguinal", top: "67.5%", left: "84%" },
+                { label: "Femoral", top: "74.5%", left: "84%" },
+                { label: "Fibular", top: "82.5%", left: "84%" },
+                { label: "Nasal", top: "18.5%", left: "18%" },
+                { label: "Oral", top: "22.5%", left: "18%" },
+                { label: "Cervical", top: "26.5%", left: "18%" },
+                { label: "Acromial", top: "30.5%", left: "18%" },
+                { label: "Thoracic", top: "36.5%", left: "18%" },
+                { label: "Brachial", top: "42.5%", left: "18%" },
+                { label: "Antecubital", top: "47.5%", left: "18%" },
+                { label: "Abdominal", top: "52.5%", left: "18%" },
+                { label: "Umbilical", top: "57.5%", left: "18%" },
+                { label: "Carpal", top: "67.5%", left: "16%" },
+                { label: "Digital", top: "72.5%", left: "16%" },
+                { label: "Pubic", top: "77.5%", left: "16%" },
+                { label: "Patellar", top: "83.5%", left: "16%" },
+                { label: "Crural", top: "90.5%", left: "16%" },
+                { label: "Tarsal", top: "96.5%", left: "16%" }
+            ]
+        },
+        back: {
+            img: "body_back.jpg",
+            parts: [
+                // الجانب الأيمن (خلفي)
+                { label: "Occipital", top: "19.5%", left: "82%" },
+                { label: "Deltoid", top: "28.5%", left: "82%" },
+                { label: "Scapular", top: "35.5%", left: "82%" },
+                { label: "Vertebral", top: "41.5%", left: "82%" },
+                { label: "Olecranal", top: "47.5%", left: "82%" },
+                { label: "Lumbar", top: "54.5%", left: "82%" },
+                { label: "Sacral", top: "58.5%", left: "82%" },
+                { label: "Gluteal", top: "68.5%", left: "82%" },
+                { label: "Popliteal", top: "80.5%", left: "82%" },
+                { label: "Sural", top: "87.5%", left: "82%" },
+                { label: "Calcaneal", top: "95.5%", left: "82%" },
+                { label: "Plantar", top: "98.5%", left: "82%" },
+                // الجانب الأيسر (خلفي)
+                { label: "Cephalic", top: "21.5%", left: "18%" },
+                { label: "Thoracic", top: "40.5%", left: "18%" },
+                { label: "Femoral", top: "72.5%", left: "18%" },
+                { label: "Crural", top: "85.5%", left: "18%" }
+            ]
+        }
+    };
+
+    function showScreen(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function startGame(mode) {
+        const config = data[mode];
+        document.getElementById('bodyImg').src = config.img;
+        setupGame(config);
+        showScreen('gameScreen');
+    }
+
+    function setupGame(config) {
+        const zones = document.getElementById('zonesContainer');
+        const bank = document.getElementById('wordsBank');
+        zones.innerHTML = '';
+        bank.innerHTML = '';
+
+        config.parts.forEach(part => {
+            const zone = document.createElement('div');
+            zone.className = 'drop-zone';
+            zone.style.top = part.top;
+            zone.style.left = part.left;
+            zone.dataset.answer = part.label;
+            
+            // أحداث السحب والإفلات المحسنة
+            zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('hover'); });
+            zone.addEventListener('dragleave', () => zone.classList.remove('hover'));
+            zone.addEventListener('drop', handleDrop);
+            
+            zones.appendChild(zone);
+        });
+
+        [...config.parts].sort(() => Math.random() - 0.5).forEach(part => {
+            const word = document.createElement('div');
+            word.className = 'word-item';
+            word.innerText = part.label;
+            word.draggable = true;
+            word.id = "w-" + Math.random().toString(36).substr(2, 9);
+            word.addEventListener('dragstart', e => {
+                e.dataTransfer.setData("text", e.target.innerText);
+                e.dataTransfer.setData("sourceId", e.target.id);
+            });
+            bank.appendChild(word);
+        });
+    }
+
+    function handleDrop(e) {
+        e.preventDefault();
+        const zone = e.currentTarget; // استخدام currentTarget لضمان استهداف المربع نفسه
+        zone.classList.remove('hover');
+        
+        const text = e.dataTransfer.getData("text");
+        const sourceId = e.dataTransfer.getData("sourceId");
+        
+        if (zone.innerText === "") {
+            zone.innerText = text;
+            zone.style.borderStyle = "solid";
+            const sourceElement = document.getElementById(sourceId);
+            if (sourceElement) sourceElement.style.display = "none";
+        }
+    }
+
+    function finishGame() {
+        let score = 0;
+        const zones = document.querySelectorAll('.drop-zone');
+        zones.forEach(z => {
+            if (z.innerText === z.dataset.answer) {
+                z.classList.add('correct');
+                score++;
+            } else {
+                z.classList.add('wrong');
+                z.innerHTML = `<span style="font-size:10px;">${z.dataset.answer}</span>`;
+            }
+        });
+
+        document.getElementById('finishBtn').style.display = 'none';
+        document.getElementById('wordsBank').style.display = 'none';
+        document.getElementById('resultPanel').style.display = 'block';
+        document.getElementById('resultText').innerText = `نتيجتك: ${score} من ${zones.length}`;
+    }
+</script>
+
+</body>
+</html>
